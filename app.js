@@ -14,7 +14,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (modalEl && window.bootstrap) {
     userModal = new bootstrap.Modal(modalEl);
   }
-  fetchData();
+  const loginModalEl = document.getElementById("loginModal");
+  if (loginModalEl && window.bootstrap && !sessionStorage.getItem("isLoggedIn")) {
+    new bootstrap.Modal(loginModalEl).show();
+  } else {
+    fetchData();
+  }
 });
 
 function setLoading(isLoading) {
@@ -321,4 +326,33 @@ async function deleteUser(encodedId, encodedName) {
     alert("Có lỗi xảy ra khi xóa!");
     setLoading(false);
   }
+}
+
+// MỚI: XỬ LÝ ĐĂNG NHẬP
+async function handleLogin() {
+  const username = document.getElementById("loginUser").value;
+  const passwordRaw = document.getElementById("loginPass").value;
+  const passwordHash = await sha256(passwordRaw);
+
+  setLoading(true);
+  try {
+    const response = await fetch(WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "login", username, passwordHash })
+    });
+    sessionStorage.setItem("isLoggedIn", "true");
+    location.reload();
+  } catch (err) {
+    alert("Sai tài khoản hoặc mật khẩu!");
+    setLoading(false);
+  }
+}
+
+async function sha256(message) {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
 }
